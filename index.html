@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altus Academy Junior Board — Meeting Dashboard</title>
+<style>
+  :root {
+    --navy: #1a2744;
+    --blue: #2c5282;
+    --gold: #d4a843;
+    --gold-light: #f5e6c0;
+    --green: #276749;
+    --green-light: #c6f6d5;
+    --red: #c53030;
+    --red-light: #fed7d7;
+    --purple: #553c9a;
+    --purple-light: #e9d8fd;
+    --gray-50: #f7fafc;
+    --gray-100: #edf2f7;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e0;
+    --gray-500: #718096;
+    --gray-600: #4a5568;
+    --gray-700: #2d3748;
+    --gray-800: #1a202c;
+    --white: #ffffff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    color: white;
+    padding: 28px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .header .subtitle { font-size: 14px; opacity: 0.8; margin-top: 2px; }
+  .header-right { text-align: right; font-size: 14px; }
+  .header-right .meeting-date { font-weight: 600; font-size: 16px; }
+  .header-right a { color: var(--gold-light); text-decoration: none; font-size: 13px; }
+  .header-right a:hover { text-decoration: underline; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  /* EDIT MODE BANNER */
+  .edit-banner {
+    background: linear-gradient(135deg, #ebf4ff, #e9d8fd);
+    border: 1px solid var(--blue);
+    border-radius: var(--radius);
+    padding: 14px 24px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: var(--gray-700);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .edit-banner strong { color: var(--navy); }
+  .edit-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    align-items: center;
+  }
+  .edit-legend span { display: flex; align-items: center; gap: 4px; }
+
+  /* AGENDA TIMER BAR */
+  .agenda-bar {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    border-left: 4px solid var(--gold);
+  }
+  .agenda-bar h2 {
+    font-size: 16px; font-weight: 700; color: var(--navy);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .agenda-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .agenda-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: var(--gray-50); border-radius: 8px;
+    cursor: pointer; transition: all 0.2s; border: 2px solid transparent;
+  }
+  .agenda-item:hover { background: var(--gray-100); }
+  .agenda-item.done { opacity: 0.5; text-decoration: line-through; }
+  .agenda-time {
+    font-size: 12px; font-weight: 700; color: var(--white);
+    background: var(--blue); padding: 2px 8px; border-radius: 4px; white-space: nowrap;
+  }
+  .agenda-item.done .agenda-time { background: var(--green); }
+  .agenda-label { font-size: 13px; font-weight: 600; color: var(--gray-700); }
+  .agenda-check {
+    margin-left: auto; width: 18px; height: 18px;
+    border: 2px solid var(--gray-300); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 11px; color: var(--white); transition: all 0.2s;
+  }
+  .agenda-item.done .agenda-check { background: var(--green); border-color: var(--green); }
+
+  .timer-row {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--gray-200);
+  }
+  .timer-display {
+    font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--navy); min-width: 90px;
+  }
+  .timer-btn {
+    padding: 6px 16px; border-radius: 6px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-start { background: var(--green); color: white; }
+  .btn-start:hover { background: #22543d; }
+  .btn-pause { background: var(--gold); color: var(--navy); }
+  .btn-pause:hover { background: #c9972e; }
+  .btn-reset { background: var(--gray-200); color: var(--gray-700); }
+  .btn-reset:hover { background: var(--gray-300); }
+  .timer-total { margin-left: auto; font-size: 13px; color: var(--gray-500); font-weight: 500; }
+
+  /* PILLAR CARDS */
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px; margin-bottom: 24px;
+  }
+  .pillar-card {
+    background: var(--white); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; transition: box-shadow 0.2s;
+  }
+  .pillar-card:hover { box-shadow: var(--shadow-lg); }
+  .pillar-header {
+    padding: 16px 20px; color: white;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .pillar-header h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .pillar-header .team { font-size: 11px; opacity: 0.85; font-weight: 400; }
+  .pillar-events .pillar-header { background: linear-gradient(135deg, #7c3aed, var(--purple)); }
+  .pillar-alumni .pillar-header { background: linear-gradient(135deg, #2b6cb0, var(--blue)); }
+  .pillar-fundraising .pillar-header { background: linear-gradient(135deg, #276749, var(--green)); }
+  .pillar-body { padding: 16px 20px; }
+  .pillar-section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--gray-500);
+    margin-bottom: 8px; margin-top: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .pillar-section-title:first-child { margin-top: 0; }
+
+  /* STATUS ITEMS — EDITABLE */
+  .status-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 6px 0; font-size: 13px; color: var(--gray-700);
+    border-bottom: 1px solid var(--gray-100);
+    position: relative;
+  }
+  .status-item:last-child { border-bottom: none; }
+  .status-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    margin-top: 5px; flex-shrink: 0; cursor: pointer;
+    transition: transform 0.15s;
+    border: 2px solid transparent;
+  }
+  .status-dot:hover { transform: scale(1.4); }
+  .dot-green { background: var(--green); }
+  .dot-gold { background: var(--gold); }
+  .dot-red { background: var(--red); }
+  .dot-blue { background: var(--blue); }
+  .status-text {
+    flex: 1;
+    cursor: text;
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    min-height: 20px;
+    outline: none;
+  }
+  .status-text:hover { background: var(--gray-50); border-color: var(--gray-200); }
+  .status-text:focus { background: var(--white); border-color: var(--blue); box-shadow: 0 0 0 2px rgba(44,82,130,0.15); }
+  .delete-btn {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: none; background: transparent; color: var(--gray-300);
+    font-size: 14px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0; margin-top: 2px;
+    opacity: 0;
+  }
+  .status-item:hover .delete-btn,
+  .action-item:hover .delete-btn { opacity: 1; }
+  .delete-btn:hover { background: var(--red-light); color: var(--red); }
+
+  /* ADD ROW BUTTON */
+  .add-status-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px; margin-top: 6px;
+    background: transparent; border: 1px dashed var(--gray-300);
+    border-radius: 6px; font-size: 12px; color: var(--gray-500);
+    cursor: pointer; transition: all 0.15s; width: 100%;
+    justify-content: center;
+  }
+  .add-status-btn:hover { background: var(--gray-50); border-color: var(--blue); color: var(--blue); }
+
+  /* ACTION ITEMS */
+  .action-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--gray-100);
+  }
+  .action-item:last-child { border-bottom: none; }
+  .action-checkbox {
+    width: 16px; height: 16px; border: 2px solid var(--gray-300);
+    border-radius: 4px; margin-top: 2px; flex-shrink: 0;
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; transition: all 0.15s; font-size: 10px; color: white;
+  }
+  .action-checkbox.checked { background: var(--green); border-color: var(--green); }
+  .action-checkbox:hover { border-color: var(--blue); }
+  .action-text {
+    flex: 1; cursor: text; padding: 1px 4px; border-radius: 4px;
+    border: 1px solid transparent; transition: all 0.15s; outline: none;
+  }
+  .action-text:hover { background: var(--gray-50); border-color: var(--gray-200); }
+  .action-text:focus { background: var(--white); border-color: var(--blue); box-shadow: 0 0 0 2px rgba(44,82,130,0.15); }
+  .action-text.checked-text { text-decoration: line-through; color: var(--gray-500); }
+  .action-owner {
+    font-size: 11px; font-weight: 600; color: var(--white);
+    background: var(--gray-500); padding: 1px 8px; border-radius: 10px;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    transition: all 0.15s; border: none; outline: none;
+    min-width: 40px; text-align: center;
+  }
+  .action-owner:hover { background: var(--blue); }
+  .action-owner:focus { background: var(--blue); box-shadow: 0 0 0 2px rgba(44,82,130,0.3); }
+
+  /* NOTES AREA */
+  .notes-section {
+    background: var(--white); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 20px 24px; margin-bottom: 24px;
+  }
+  .notes-section h2 {
+    font-size: 16px; font-weight: 700; color: var(--navy);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .notes-textarea {
+    width: 100%; min-height: 100px; border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 12px; font-family: inherit;
+    font-size: 13px; resize: vertical; line-height: 1.6; color: var(--gray-700);
+  }
+  .notes-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(44,82,130,0.1); }
+  .notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .notes-col label { display: block; font-size: 12px; font-weight: 700; color: var(--gray-600); margin-bottom: 6px; }
+
+  /* QUICK LINKS */
+  .quick-links {
+    background: var(--white); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 20px 24px; margin-bottom: 24px;
+  }
+  .quick-links h2 { font-size: 16px; font-weight: 700; color: var(--navy); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .link-chip {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: var(--gray-50); border-radius: 8px; text-decoration: none;
+    color: var(--blue); font-size: 13px; font-weight: 600;
+    transition: all 0.15s; border: 1px solid var(--gray-200);
+  }
+  .link-chip:hover { background: #ebf4ff; border-color: var(--blue); }
+  .link-icon { font-size: 16px; }
+
+  /* ADD ACTION ROW */
+  .add-action-row { display: flex; gap: 6px; margin-top: 10px; }
+  .add-action-input {
+    flex: 1; padding: 6px 10px; border: 1px solid var(--gray-200);
+    border-radius: 6px; font-size: 12px; font-family: inherit;
+  }
+  .add-action-input:focus { outline: none; border-color: var(--blue); }
+  .add-action-owner-input {
+    width: 80px; padding: 6px 10px; border: 1px solid var(--gray-200);
+    border-radius: 6px; font-size: 12px; font-family: inherit;
+  }
+  .add-action-btn {
+    padding: 6px 12px; background: var(--blue); color: white;
+    border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .add-action-btn:hover { background: var(--navy); }
+
+  /* FOOTER */
+  .footer-bar {
+    background: var(--white); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px 24px;
+    display: flex; gap: 12px; flex-wrap: wrap;
+  }
+  .export-btn {
+    padding: 8px 20px; border-radius: 6px; border: 1px solid var(--gray-300);
+    background: var(--white); font-size: 13px; font-weight: 600;
+    cursor: pointer; color: var(--gray-700); transition: all 0.15s;
+  }
+  .export-btn:hover { background: var(--gray-100); }
+  .export-btn.primary { background: var(--blue); color: white; border-color: var(--blue); }
+  .export-btn.primary:hover { background: var(--navy); }
+
+  /* COLOR PICKER POPOVER */
+  .color-picker {
+    position: absolute; left: -4px; top: 24px; z-index: 100;
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 6px; box-shadow: var(--shadow-lg);
+    display: flex; gap: 6px;
+  }
+  .color-picker .cp-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    cursor: pointer; border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .color-picker .cp-dot:hover { transform: scale(1.2); border-color: var(--gray-500); }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: relative;
+  }
+  .tooltip::after {
+    content: attr(data-tip);
+    position: absolute; bottom: 100%; left: 50%;
+    transform: translateX(-50%); padding: 4px 8px;
+    background: var(--gray-800); color: white;
+    font-size: 11px; border-radius: 4px;
+    white-space: nowrap; opacity: 0;
+    pointer-events: none; transition: opacity 0.15s;
+  }
+  .tooltip:hover::after { opacity: 1; }
+
+  @media (max-width: 720px) {
+    .header { padding: 20px; }
+    .container { padding: 16px 12px 40px; }
+    .pillars-grid { grid-template-columns: 1fr; }
+    .agenda-items { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PASSWORD GATE -->
+<div id="passwordGate" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#1a2744 0%,#2c5282 100%);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="background:white;border-radius:16px;padding:48px 40px;max-width:400px;width:90%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.3);">
+    <div style="font-size:40px;margin-bottom:12px;">🔒</div>
+    <h2 style="color:#1a2744;font-size:22px;margin-bottom:6px;">Altus Academy</h2>
+    <p style="color:#718096;font-size:14px;margin-bottom:24px;">Junior Board Members Only</p>
+    <input id="passwordInput" type="password" placeholder="Enter password" autocomplete="off"
+      style="width:100%;padding:12px 16px;border:2px solid #e2e8f0;border-radius:8px;font-size:15px;outline:none;transition:border-color 0.2s;margin-bottom:12px;"
+      onfocus="this.style.borderColor='#2c5282'" onblur="this.style.borderColor='#e2e8f0'">
+    <div id="passwordError" style="color:#c53030;font-size:13px;margin-bottom:12px;display:none;">Incorrect password. Please try again.</div>
+    <button onclick="checkPassword()" style="width:100%;padding:12px;background:linear-gradient(135deg,#1a2744,#2c5282);color:white;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">Enter Dashboard</button>
+  </div>
+</div>
+<script>
+document.getElementById('passwordInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') checkPassword();
+});
+function checkPassword() {
+  var input = document.getElementById('passwordInput').value.trim().toLowerCase();
+  if (input === 'junior board') {
+    document.getElementById('passwordGate').style.display = 'none';
+    document.getElementById('mainContent').style.display = '';
+  } else {
+    document.getElementById('passwordError').style.display = 'block';
+    document.getElementById('passwordInput').style.borderColor = '#c53030';
+    document.getElementById('passwordInput').value = '';
+    setTimeout(function() { document.getElementById('passwordInput').style.borderColor = '#e2e8f0'; }, 1500);
+  }
+}
+</script>
+
+<div id="mainContent" style="display:none;">
+<div class="header">
+  <div>
+    <h1>Altus Academy Junior Board</h1>
+    <div class="subtitle">Meeting Dashboard — President: Will Reinhart</div>
+  </div>
+  <div class="header-right">
+    <div class="meeting-date" id="meetingDate">March 2026 Meeting</div>
+    <div style="margin-top:4px">6:30 PM CT · Microsoft Teams</div>
+    <a href="https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZjA2Nzk1ZDgtOWQxZC00N2NlLWIzMWMtZjZhOGI3OTgwYTUy%40thread.v2/0?context=%7b%22Tid%22%3a%223ce34e42-c07d-47bb-b72a-4ce606de6b88%22%2c%22Oid%22%3a%227988403f-e1d9-47aa-8856-590de1741919%22%7d" target="_blank">Join Teams Meeting ↗</a>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- EDIT INSTRUCTIONS -->
+  <div class="edit-banner">
+    <div><strong>This dashboard is fully editable.</strong> Click any text to edit it in place.</div>
+    <div class="edit-legend">
+      <span><span class="status-dot dot-green" style="width:10px;height:10px;margin:0;cursor:default"></span> Click dots to change color</span>
+      <span style="color:var(--red)">✕</span> Hover to delete rows
+      <span style="color:var(--blue)">+ Add</span> new rows with the buttons below each section
+    </div>
+  </div>
+
+  <!-- TIMED AGENDA -->
+  <div class="agenda-bar">
+    <h2>⏱ Timed Agenda <span style="font-weight:400;font-size:13px;color:var(--gray-500)">(35 min target)</span></h2>
+    <div class="agenda-items">
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">3 min</span>
+        <span class="agenda-label">Welcome & Check-in</span>
+        <span class="agenda-check"></span>
+      </div>
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">5 min</span>
+        <span class="agenda-label">Events — Sofia</span>
+        <span class="agenda-check"></span>
+      </div>
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">5 min</span>
+        <span class="agenda-label">Gala Update</span>
+        <span class="agenda-check"></span>
+      </div>
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">5 min</span>
+        <span class="agenda-label">Alumni — George</span>
+        <span class="agenda-check"></span>
+      </div>
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">5 min</span>
+        <span class="agenda-label">Fundraising — Aileen</span>
+        <span class="agenda-check"></span>
+      </div>
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">7 min</span>
+        <span class="agenda-label">Decisions & Blockers</span>
+        <span class="agenda-check"></span>
+      </div>
+      <div class="agenda-item" onclick="toggleAgenda(this)">
+        <span class="agenda-time">5 min</span>
+        <span class="agenda-label">Action Items & Wrap</span>
+        <span class="agenda-check"></span>
+      </div>
+    </div>
+    <div class="timer-row">
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <button class="timer-btn btn-start" id="timerStartBtn" onclick="toggleTimer()">▶ Start</button>
+      <button class="timer-btn btn-reset" onclick="resetTimer()">Reset</button>
+      <div class="timer-total">Target: 35 min · Max: 45 min</div>
+    </div>
+  </div>
+
+  <!-- THREE PILLAR CARDS -->
+  <div class="pillars-grid">
+
+    <!-- EVENT PLANNING -->
+    <div class="pillar-card pillar-events">
+      <div class="pillar-header">
+        <div>
+          <h3>🎉 Event Planning</h3>
+          <div class="team">Lead: Sofia · Support: Mohini, Margarita</div>
+        </div>
+      </div>
+      <div class="pillar-body">
+        <div class="pillar-section-title">Current Status</div>
+        <div id="status-events">
+          <div class="status-item">
+            <span class="status-dot dot-green" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Father-Daughter Dance (Feb 13) — Complete, 20 dads/20 daughters attended</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-gold" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Mother-Son Dance — March 13 — Catering secured</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-green" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Bowling Night (Feb 21) — Complete, 25 RSVPs</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-gold" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Gala (April 17) — Walkthrough & tasting done. Donation requests in progress</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <button class="add-status-btn" onclick="addStatusRow('status-events')">+ Add status item</button>
+
+        <div class="pillar-section-title">Decisions Needed</div>
+        <div id="decisions-events">
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Gala silent auction: set pricing for consignment trips?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">JB cocktail party — confirm as pre-gala event?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <button class="add-status-btn" onclick="addStatusRow('decisions-events', 'dot-red')">+ Add decision item</button>
+
+        <div class="pillar-section-title">Action Items</div>
+        <div id="actions-events">
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Gala printouts for bowling events</div>
+            <div class="action-owner" contenteditable="true">Mohini</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Email Patrick & Dan re: spa day/retreat auction items</div>
+            <div class="action-owner" contenteditable="true">Will</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Get Gala link on Altus website (remind Alfredo)</div>
+            <div class="action-owner" contenteditable="true">Will</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Stock the bar — each JB member bring 1 bottle</div>
+            <div class="action-owner" contenteditable="true">All</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <div class="add-action-row">
+          <input class="add-action-input" placeholder="New action item..." id="newAction-events">
+          <input class="add-action-owner-input" placeholder="Owner" id="newOwner-events">
+          <button class="add-action-btn" onclick="addAction('events')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALUMNI OUTREACH -->
+    <div class="pillar-card pillar-alumni">
+      <div class="pillar-header">
+        <div>
+          <h3>🎓 Alumni Outreach</h3>
+          <div class="team">Lead: Tim (acting) · Support: Nick · George transitioning out</div>
+        </div>
+      </div>
+      <div class="pillar-body">
+        <div class="pillar-section-title">Current Status</div>
+        <div id="status-alumni">
+          <div class="status-item">
+            <span class="status-dot dot-gold" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">⚠️ George stepping back — Tim taking over as acting lead. George supporting transition over coming weeks.</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-green" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Gradaway platform: 8 students signed up (up from 4 in Jan)</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-gold" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Mentor onboarding process in progress</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-green" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Alumni Vegas Night (Jan 10) — Complete, 50+ attendees</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-blue" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">JB profiles on connect.altusacademy.org — ongoing</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <button class="add-status-btn" onclick="addStatusRow('status-alumni')">+ Add status item</button>
+
+        <div class="pillar-section-title">Decisions Needed</div>
+        <div id="decisions-alumni">
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Who officially takes over as Alumni Outreach lead — Tim or Nick?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Require Gradaway signup before graduation — confirm policy?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Next alumni event timing/format?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <button class="add-status-btn" onclick="addStatusRow('decisions-alumni', 'dot-red')">+ Add decision item</button>
+
+        <div class="pillar-section-title">Action Items</div>
+        <div id="actions-alumni">
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Alfredo to reach out to HS-age alumni for Gradaway signups</div>
+            <div class="action-owner" contenteditable="true">Alfredo</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Confirm George's transition timeline & knowledge handoff plan for Gradaway/platform processes</div>
+            <div class="action-owner" contenteditable="true">Will</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Push older alumni to encourage platform signups</div>
+            <div class="action-owner" contenteditable="true">Tim</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Complete mentor onboarding process</div>
+            <div class="action-owner" contenteditable="true">Tim/Nick</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">All JB: make profile on connect.altusacademy.org</div>
+            <div class="action-owner" contenteditable="true">All</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <div class="add-action-row">
+          <input class="add-action-input" placeholder="New action item..." id="newAction-alumni">
+          <input class="add-action-owner-input" placeholder="Owner" id="newOwner-alumni">
+          <button class="add-action-btn" onclick="addAction('alumni')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUNDRAISING -->
+    <div class="pillar-card pillar-fundraising">
+      <div class="pillar-header">
+        <div>
+          <h3>💰 Fundraising</h3>
+          <div class="team">Lead: Aileen · Support: Tim</div>
+        </div>
+      </div>
+      <div class="pillar-body">
+        <div class="pillar-section-title">Current Status</div>
+        <div id="status-fundraising">
+          <div class="status-item">
+            <span class="status-dot dot-green" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Wisdom Foundation visit (Jan 30) — Successful</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-gold" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Grant review meeting held 2/18 — applying to grants for 2026</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-gold" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Foundation outreach ongoing (target: 8-9 contacts each)</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-blue" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Fundraising goal: $25K (prev. raised ~$19K on $10K goal)</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <button class="add-status-btn" onclick="addStatusRow('status-fundraising')">+ Add status item</button>
+
+        <div class="pillar-section-title">Decisions Needed</div>
+        <div id="decisions-fundraising">
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">Allocation of funds: $14K for alumni/gala costs — confirm?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="status-item">
+            <span class="status-dot dot-red" onclick="cycleColor(this)"></span>
+            <span class="status-text" contenteditable="true">New fundraising initiative for this year — what is it?</span>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <button class="add-status-btn" onclick="addStatusRow('decisions-fundraising', 'dot-red')">+ Add decision item</button>
+
+        <div class="pillar-section-title">Action Items</div>
+        <div id="actions-fundraising">
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Connect with John on next steps for foundation outreach</div>
+            <div class="action-owner" contenteditable="true">Aileen</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Continue foundation calls (use outreach doc scripts)</div>
+            <div class="action-owner" contenteditable="true">All</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Follow up on Wisdom Foundation grant invitation</div>
+            <div class="action-owner" contenteditable="true">Tim</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+          <div class="action-item">
+            <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+            <div class="action-text" contenteditable="true">Each member: 5 gala donation requests</div>
+            <div class="action-owner" contenteditable="true">All</div>
+            <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+          </div>
+        </div>
+        <div class="add-action-row">
+          <input class="add-action-input" placeholder="New action item..." id="newAction-fundraising">
+          <input class="add-action-owner-input" placeholder="Owner" id="newOwner-fundraising">
+          <button class="add-action-btn" onclick="addAction('fundraising')">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE NOTES -->
+  <div class="notes-section">
+    <h2>📝 Meeting Notes</h2>
+    <div class="notes-grid">
+      <div class="notes-col">
+        <label>Key Discussion Points</label>
+        <textarea class="notes-textarea" placeholder="Capture decisions, updates, and discussion points here..."></textarea>
+      </div>
+      <div class="notes-col">
+        <label>New Action Items / Follow-ups</label>
+        <textarea class="notes-textarea" placeholder="Who owes what by when..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK LINKS -->
+  <div class="quick-links">
+    <h2>🔗 Quick Links</h2>
+    <div class="links-grid">
+      <a href="https://docs.google.com/document/d/10g8I1XiSgcMt9rMYfj1-AYhqU71TFi_0jBF2H-L1K2k/edit" class="link-chip" target="_blank">
+        <span class="link-icon">📄</span> JB Meeting Notes (Master)
+      </a>
+      <a href="https://docs.google.com/spreadsheets/d/1qKFLHfsrLheAQMqyiOyWUds9mTsuqGvgcZIUVS8DlGc/edit" class="link-chip" target="_blank">
+        <span class="link-icon">📊</span> Donation Request Tracker
+      </a>
+      <a href="https://docs.google.com/document/d/16OFPl_fBUjUqbfkioUslUS5J_788UMIY/edit" class="link-chip" target="_blank">
+        <span class="link-icon">✉️</span> Gala Donation Request Letter
+      </a>
+      <a href="https://docs.google.com/document/d/1Qz7JRw4c_ndFEsr8Ic2OQSuikitYt4GI/edit" class="link-chip" target="_blank">
+        <span class="link-icon">📞</span> Foundation Outreach Doc
+      </a>
+      <a href="https://connect.altusacademy.org" class="link-chip" target="_blank">
+        <span class="link-icon">🎓</span> Alumni Connect Platform
+      </a>
+      <a href="https://altusacademy.networkforgood.com/events/95177-altus-academy-2026-vision-dinner" class="link-chip" target="_blank">
+        <span class="link-icon">🎉</span> Gala Event Page
+      </a>
+      <a href="https://drive.google.com/drive/folders/1FBREWsXdFkL2aFHz6zOO4xD0GfjK-D9q" class="link-chip" target="_blank">
+        <span class="link-icon">📁</span> Altus Academy Drive Folder
+      </a>
+      <a href="https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZjA2Nzk1ZDgtOWQxZC00N2NlLWIzMWMtZjZhOGI3OTgwYTUy%40thread.v2/0?context=%7b%22Tid%22%3a%223ce34e42-c07d-47bb-b72a-4ce606de6b88%22%2c%22Oid%22%3a%227988403f-e1d9-47aa-8856-590de1741919%22%7d" class="link-chip" target="_blank">
+        <span class="link-icon">📹</span> Join Teams Meeting
+      </a>
+    </div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="footer-bar">
+    <button class="export-btn primary" onclick="exportSummary()">📋 Copy Summary to Clipboard</button>
+    <button class="export-btn" onclick="window.print()">🖨 Print Dashboard</button>
+  </div>
+
+</div>
+
+<script>
+// TIMER
+let timerSeconds = 0;
+let timerInterval = null;
+let timerRunning = false;
+
+function toggleTimer() {
+  const btn = document.getElementById('timerStartBtn');
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    btn.textContent = '▶ Resume';
+    btn.className = 'timer-btn btn-start';
+  } else {
+    timerInterval = setInterval(() => {
+      timerSeconds++;
+      updateTimerDisplay();
+    }, 1000);
+    timerRunning = true;
+    btn.textContent = '⏸ Pause';
+    btn.className = 'timer-btn btn-pause';
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = 0;
+  updateTimerDisplay();
+  document.getElementById('timerStartBtn').textContent = '▶ Start';
+  document.getElementById('timerStartBtn').className = 'timer-btn btn-start';
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+  const s = (timerSeconds % 60).toString().padStart(2, '0');
+  const display = document.getElementById('timerDisplay');
+  display.textContent = `${m}:${s}`;
+  if (timerSeconds > 45 * 60) display.style.color = 'var(--red)';
+  else if (timerSeconds > 35 * 60) display.style.color = 'var(--gold)';
+  else display.style.color = 'var(--navy)';
+}
+
+// AGENDA CHECKOFF
+function toggleAgenda(el) {
+  el.classList.toggle('done');
+  const check = el.querySelector('.agenda-check');
+  check.textContent = el.classList.contains('done') ? '✓' : '';
+}
+
+// ACTION ITEM CHECKOFF
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+  const textEl = el.nextElementSibling;
+  if (el.classList.contains('checked')) {
+    el.textContent = '✓';
+    textEl.classList.add('checked-text');
+  } else {
+    el.textContent = '';
+    textEl.classList.remove('checked-text');
+  }
+}
+
+// COLOR CYCLING for status dots
+const colorCycle = ['dot-green', 'dot-gold', 'dot-red', 'dot-blue'];
+function cycleColor(dot) {
+  const current = colorCycle.find(c => dot.classList.contains(c));
+  const idx = colorCycle.indexOf(current);
+  const next = colorCycle[(idx + 1) % colorCycle.length];
+  dot.classList.remove(current);
+  dot.classList.add(next);
+}
+
+// DELETE ROW
+function deleteRow(btn) {
+  const row = btn.parentElement;
+  row.style.opacity = '0';
+  row.style.transform = 'translateX(-10px)';
+  row.style.transition = 'all 0.2s';
+  setTimeout(() => row.remove(), 200);
+}
+
+// ADD STATUS ROW
+function addStatusRow(containerId, defaultDot = 'dot-gold') {
+  const container = document.getElementById(containerId);
+  const item = document.createElement('div');
+  item.className = 'status-item';
+  item.innerHTML = `
+    <span class="status-dot ${defaultDot}" onclick="cycleColor(this)"></span>
+    <span class="status-text" contenteditable="true" style="border-color:var(--blue);box-shadow:0 0 0 2px rgba(44,82,130,0.15)">Type here...</span>
+    <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+  `;
+  container.appendChild(item);
+  // Focus the new text field
+  const textEl = item.querySelector('.status-text');
+  textEl.focus();
+  // Select placeholder text
+  const range = document.createRange();
+  range.selectNodeContents(textEl);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+// ADD ACTION ITEM
+function addAction(pillar) {
+  const input = document.getElementById('newAction-' + pillar);
+  const ownerInput = document.getElementById('newOwner-' + pillar);
+  const text = input.value.trim();
+  const owner = ownerInput.value.trim() || 'TBD';
+  if (!text) return;
+  const container = document.getElementById('actions-' + pillar);
+  const item = document.createElement('div');
+  item.className = 'action-item';
+  item.innerHTML = `
+    <div class="action-checkbox" onclick="toggleCheck(this)"></div>
+    <div class="action-text" contenteditable="true">${text}</div>
+    <div class="action-owner" contenteditable="true">${owner}</div>
+    <button class="delete-btn" onclick="deleteRow(this)" title="Delete">&times;</button>
+  `;
+  container.appendChild(item);
+  input.value = '';
+  ownerInput.value = '';
+}
+
+// Enter key to add actions
+document.querySelectorAll('.add-action-input').forEach(input => {
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      addAction(input.id.replace('newAction-', ''));
+    }
+  });
+});
+
+// EXPORT SUMMARY — captures all editable content
+function exportSummary() {
+  let summary = `ALTUS ACADEMY JUNIOR BOARD — MEETING SUMMARY\n`;
+  summary += `Date: ${document.getElementById('meetingDate').textContent}\n`;
+  summary += `${'='.repeat(50)}\n\n`;
+
+  const pillars = [
+    { name: 'EVENT PLANNING', status: 'status-events', decisions: 'decisions-events', actions: 'actions-events' },
+    { name: 'ALUMNI OUTREACH', status: 'status-alumni', decisions: 'decisions-alumni', actions: 'actions-alumni' },
+    { name: 'FUNDRAISING', status: 'status-fundraising', decisions: 'decisions-fundraising', actions: 'actions-fundraising' }
+  ];
+
+  pillars.forEach(p => {
+    summary += `${p.name}\n${'─'.repeat(30)}\n`;
+
+    // Status items
+    summary += `\nStatus:\n`;
+    document.querySelectorAll(`#${p.status} .status-item`).forEach(item => {
+      const dot = item.querySelector('.status-dot');
+      const color = dot.classList.contains('dot-green') ? '🟢' : dot.classList.contains('dot-gold') ? '🟡' : dot.classList.contains('dot-red') ? '🔴' : '🔵';
+      const text = item.querySelector('.status-text').textContent;
+      summary += `  ${color} ${text}\n`;
+    });
+
+    // Decisions
+    const decisions = document.querySelectorAll(`#${p.decisions} .status-item`);
+    if (decisions.length) {
+      summary += `\nDecisions Needed:\n`;
+      decisions.forEach(item => {
+        const text = item.querySelector('.status-text').textContent;
+        summary += `  🔴 ${text}\n`;
+      });
+    }
+
+    // Action items
+    summary += `\nAction Items:\n`;
+    document.querySelectorAll(`#${p.actions} .action-item`).forEach(item => {
+      const checked = item.querySelector('.action-checkbox').classList.contains('checked');
+      const text = item.querySelector('.action-text').textContent;
+      const owner = item.querySelector('.action-owner').textContent;
+      summary += `  ${checked ? '☑' : '☐'} ${text} — ${owner}\n`;
+    });
+    summary += '\n';
+  });
+
+  // Notes
+  const textareas = document.querySelectorAll('.notes-textarea');
+  if (textareas[0].value) {
+    summary += `KEY DISCUSSION POINTS\n${'─'.repeat(30)}\n${textareas[0].value}\n\n`;
+  }
+  if (textareas[1].value) {
+    summary += `NEW ACTION ITEMS / FOLLOW-UPS\n${'─'.repeat(30)}\n${textareas[1].value}\n\n`;
+  }
+
+  summary += `Meeting duration: ${document.getElementById('timerDisplay').textContent}\n`;
+
+  navigator.clipboard.writeText(summary).then(() => {
+    const btn = document.querySelector('.export-btn.primary');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+</script>
+
+</div><!-- end mainContent -->
+
+</body>
+</html>
